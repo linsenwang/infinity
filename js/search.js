@@ -60,7 +60,6 @@
             }
 
             if (event.key === 'Escape') {
-                input.value = '';
                 input.blur();
             }
         });

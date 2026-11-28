@@ -239,17 +239,21 @@ img {
 /* 悬停：细边收掉，阴影取图标主色（仅支持悬停的设备，避免触屏点击后阴影驻留） */
 @media (hover: hover) and (pointer: fine) {
     .site:hover img,
-    .search-button:hover img {
+    .search-button:hover img,
+    .site:focus-visible img,
+    .search-button:focus-visible img {
         outline-color: transparent;
         /* 阴影颜色来自图标主色，由 tools/gen_icon_glow.py 生成 */
         box-shadow: var(--icon-shadow);
     }
 
-    .site:hover img {
+    .site:hover img,
+    .site:focus-visible img {
         transform: translateY(-4px) scale(1.04);
     }
 
-    .search-button:hover img {
+    .search-button:hover img,
+    .search-button:focus-visible img {
         transform: translateY(-2px) scale(1.02);
     }
 }
@@ -259,20 +263,15 @@ img {
 }
 
 /* 键盘聚焦：鼠标点击不会命中 :focus-visible，松手后阴影不会粘住 */
-.site:focus-visible img,
+/* .site:focus-visible img,
 .site-link:focus-visible img {
     transform: translateY(-4px) scale(1.04);
-    outline: 2px solid var(--focus-line);
-    outline-offset: 3px;
-    box-shadow: var(--icon-shadow);
 }
 
 .search-button:focus-visible img {
     transform: translateY(-2px) scale(1.02);
-    outline: 2px solid var(--focus-line);
-    outline-offset: 3px;
     box-shadow: var(--icon-shadow);
-}
+} */
 
 .site:focus-visible,
 .site-link:focus-visible {

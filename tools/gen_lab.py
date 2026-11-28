@@ -168,8 +168,8 @@ def main(argv=None):
                         help='变体输出目录（默认 web_icon/lab）')
     parser.add_argument('--data', default=os.path.join(ROOT, 'js', 'lab-data.js'),
                         help='清单输出文件（默认 js/lab-data.js）')
-    parser.add_argument('--fill', type=float, default=0.794,
-                        help='裸标志的基准视觉直径（默认 0.794）')
+    parser.add_argument('--fill', type=float, default=of.DEFAULT_FILL,
+                        help='裸标志的基准视觉直径（默认 0.6）')
     parser.add_argument('--size', type=int, default=140, help='画布边长（默认 140）')
     parser.add_argument('--quality', type=int, default=90, help='WebP 质量（默认 90）')
     parser.add_argument('--min', dest='low', type=int, default=30,

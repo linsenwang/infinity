@@ -43,23 +43,26 @@ PLATE_THIN_KEY，因为底板已经提供了圆形外轮廓，标志自身的包
 
 用法示例
 --------
-# 单个图标，默认 diameter=0.794
+# 单个图标，默认 diameter=0.6
 python3 tools/optical_fit.py ori_icon/x.png -o web_icon/x.webp
+
+# 只补齐 web_icon 里还没有的图标（新增站点后跑这一条）
+python3 tools/optical_fit.py ori_icon -o web_icon --from-index index.html --missing
 
 # 按 index.html + js/config.js 里引用的图标批量更新；
 # 源图在 ori_icon 里递归找高清版，输出写到 web_icon
-python3 tools/optical_fit.py ori_icon -o web_icon --from-index index.html --diameter 0.794
+python3 tools/optical_fit.py ori_icon -o web_icon --from-index index.html
 
 # 只更新 web_icon 里已经有的图标（不读 index）
-python3 tools/optical_fit.py ori_icon -o web_icon --diameter 0.794
+python3 tools/optical_fit.py ori_icon -o web_icon
 
 # 处理源目录里的全部图片（包括 index 还没用到的），并生成圆形对照图
 python3 tools/optical_fit.py ori_icon -o web_icon --all --preview preview.png
 
 参数说明
 --------
---diameter   裸标志的视觉直径 ÷ 显示圆直径（默认 0.794），圆形主体可以占满
-             这个比例，方形按包围圆收到约 79%，细长字标按短边比例放大，
+--diameter   裸标志的视觉直径 ÷ 显示圆直径（默认 0.6），圆形主体可以占满
+             这个比例，方形按包围圆收到约 60%，细长字标按短边比例放大，
              最多到目标的 WIDTH_RATIO 倍。--fill 是旧名
 --plate-target 底板标志的视觉直径 ÷ 画布（默认 PLATE_TARGET=0.786）；
              底板本身始终铺满画布，只调上面的标志，不受 --diameter 影响
@@ -68,6 +71,7 @@ python3 tools/optical_fit.py ori_icon -o web_icon --all --preview preview.png
 -o/--output  输出文件或目录；省略时写在输入旁边，扩展名换 .webp
 --quality    WebP 质量（默认 90）
 --from-index 从 index.html（及其本地脚本）读取需要处理的图标；省略路径时用 index.html
+--missing    只生成输出目录里还没有的图标，已有图标不重渲染（新增站点用）
 --all        目录模式默认只更新输出目录里已有的同名图标；加 --all 全部输出
 --preview    处理完后把结果按圆形显示样式拼成一张 PNG；省略路径时用 preview.png
 """
@@ -85,7 +89,7 @@ EDGE_MARGIN = 0.04          # 圆边安全距离，占半径的比例
 COLOR_THRESHOLD = 40.0      # 与底板色的 RGB 距离阈值
 ALPHA_MIN_COVERAGE = 0.003  # 透明像素超过这个比例就用 alpha 作为主体
 PLATE_DISTANCE = 20.0       # 边框色离白色超过这个距离，视为可见彩色底板
-DEFAULT_FILL = 0.794        # 裸标志的默认视觉直径（--diameter / --fill 的默认值）
+DEFAULT_FILL = 0.6          # 裸标志的默认视觉直径（--diameter / --fill 的默认值）
 REACH_KEY = 0.691           # 裸标志：包围圆对外接框的修正强度
 PLATE_REACH_KEY = 1.067     # 底板上的标志：底板提供外轮廓，包围圆的影响更大
 THIN_KEY = 0.192            # 裸标志的细长修正（在 THIN_SCALE_REF 这个尺寸处）
@@ -93,7 +97,7 @@ THIN_SCALE_KEY = -0.203     # 细长修正随目标尺寸变化：小图标需�
 PLATE_THIN_KEY = 0.140      # 底板标志的细长修正（在 THIN_SCALE_REF 处）
 PLATE_THIN_SCALE_KEY = -0.034  # 底板标志的细长修正随尺寸的变化（很弱）
 THIN_SCALE_REF = 0.600      # 上面两个 THIN_KEY 对应的目标尺寸
-WIDTH_RATIO = 1.50          # 长边上限 = 目标 × 1.50（裸标志 0.794 时即 1.19，实际受圆边限制）
+WIDTH_RATIO = 1.50          # 长边上限 = 目标 × 1.50（裸标志 0.6 时即 0.9，实际受圆边限制）
 PLATE_TARGET = 0.786        # 底板上的标志：占画布的固定比例，底板已经提供外轮廓
 CENTER_TOLERANCE = 0.02     # 墨迹中心偏离画布中心超过短边 2% 时视为裁切偏移
 MARK_TOLERANCE = 60.0       # 拟合底板时，离边框色超过此值的像素不参与
@@ -614,17 +618,20 @@ def run_batch(input_dir, output_dir, diameter, size, quality, process_all, previ
 
 
 def run_indexed(input_root, index_path, output_dir, diameter, size, quality, preview=None,
-                plate_target=None):
+                plate_target=None, missing_only=False):
     names = index_targets(index_path)
     if not names:
         print(f'{index_path} 里没有找到 web_icon/ 引用')
         return
     sources = pick_sources(input_root)
     os.makedirs(output_dir, exist_ok=True)
-    done = missing = failed = 0
+    done = missing = failed = existing = 0
     results = []
     for name in names:
         target = os.path.join(output_dir, name)
+        if missing_only and os.path.isfile(target):
+            existing += 1
+            continue
         source = sources.get(os.path.splitext(name)[0].lower())
         if source is None:
             if os.path.isfile(target):
@@ -641,7 +648,7 @@ def run_indexed(input_root, index_path, output_dir, diameter, size, quality, pre
         except Exception as exc:
             failed += 1
             print(f'  失败 {name}: {exc}')
-    print(f'\n完成 {done} 个，缺少源图 {missing} 个，失败 {failed} 个')
+    print(f'\n完成 {done} 个，已有 {existing} 个，缺少源图 {missing} 个，失败 {failed} 个')
     summarise(results)
     if preview:
         path = preview_sheet(results, preview, size, 1)
@@ -659,8 +666,9 @@ def build_parser():
     parser.add_argument('input', help='输入图片或目录')
     parser.add_argument('-o', '--output',
                         help='输出文件或目录（默认与输入同目录，扩展名换 .webp）')
-    parser.add_argument('--diameter', '--fill', dest='diameter', type=float, default=0.794,
-                        help='裸标志的视觉直径 ÷ 圆直径，0~1（默认 0.794；--fill 同义；'
+    parser.add_argument('--diameter', '--fill', dest='diameter', type=float,
+                        default=DEFAULT_FILL,
+                        help='裸标志的视觉直径 ÷ 圆直径，0~1（默认 0.6；--fill 同义；'
                              '圆形主体可占满，方形按包围圆收到更小，细长字标按'
                              '短边放大；底板标志不受它影响，用 --plate-target）')
     parser.add_argument('--plate-target', type=float, default=None,
@@ -675,6 +683,9 @@ def build_parser():
                         metavar='HTML',
                         help='从 index.html（及其本地脚本）读取需要处理的图标；'
                              '省略路径时用 index.html')
+    parser.add_argument('--missing', action='store_true',
+                        help='配合 --from-index：只生成输出目录里还没有的图标，'
+                             '已有图标不重渲染（新增站点时用）')
     parser.add_argument('--all', action='store_true',
                         help='目录模式下处理全部源图，而不只是输出目录里已有的图标')
     parser.add_argument('--preview', nargs='?', const='preview.png', default=None,
@@ -701,6 +712,8 @@ def main(argv=None):
         parser.error('--plate-target 必须在 (0, 1] 之间')
     if args.size < 1:
         parser.error('--size 必须 >= 1')
+    if args.missing and args.from_index is None:
+        parser.error('--missing 只能配合 --from-index 使用')
     if args.from_index is not None:
         if not os.path.isdir(args.input):
             parser.error('--from-index 模式需要把源图目录作为输入')
@@ -712,7 +725,7 @@ def main(argv=None):
             parser.error('--from-index 模式下 -o 必须是目录')
         run_indexed(args.input, args.from_index, output_dir,
                     args.diameter, args.size, args.quality, args.preview,
-                    plate_target=args.plate_target)
+                    plate_target=args.plate_target, missing_only=args.missing)
         return 0
 
     if os.path.isdir(args.input):

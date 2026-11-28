@@ -42,6 +42,7 @@
         '47': 'http://47.120.35.57:3000/',
         'ta': 'https://console.tailscale.com/admin/users',
         'iv': 'file:///Users/yangqian/Downloads/image-viewer/image-viewer.html',
+        'gh': 'https://aistudio.google.com/library',
     };
 
     // 下拉菜单：key 为图标容器 id，菜单由 CSS :hover / :focus-within 控制显隐

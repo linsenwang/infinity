@@ -11,13 +11,13 @@ r"""手动标定每个图标的视觉大小。
 
 用法示例
 --------
-python3 tools/lab.py                  # 默认 --fill 0.794，自动打开浏览器
+python3 tools/lab.py                  # 默认 --fill 0.6，自动打开浏览器
 python3 tools/lab.py --fill 0.55      # 从 0.55 的自动值开始
 python3 tools/lab.py --no-browser     # 只打印地址
 
 参数说明
 --------
---fill       裸标志自动值的基准（默认 0.794），底板标志用 PLATE_TARGET
+--fill       裸标志自动值的基准（默认 0.6），底板标志用 PLATE_TARGET
 --size       生成画布边长（默认 140）
 --index      页面文件（默认 index.html）
 --port       端口（默认 0，自动挑一个空闲端口）
@@ -47,7 +47,7 @@ CACHE = os.path.join(tempfile.gettempdir(), 'optical-lab')
 LOCK = threading.Lock()
 ICONS = []
 BY_STEM = {}
-FILL = 0.794
+FILL = of.DEFAULT_FILL
 SIZE = 140
 
 
@@ -402,8 +402,8 @@ def main(argv=None):
         epilog=(__doc__.split('用法示例', 1)[1].lstrip('\n-')
                 if '用法示例' in __doc__ else None),
     )
-    parser.add_argument('--fill', type=float, default=0.794,
-                        help='裸标志自动值的基准（默认 0.794）')
+    parser.add_argument('--fill', type=float, default=of.DEFAULT_FILL,
+                        help='裸标志自动值的基准（默认 0.6）')
     parser.add_argument('--size', type=int, default=140, help='生成画布边长（默认 140）')
     parser.add_argument('--index', default=os.path.join(ROOT, 'index.html'),
                         help='页面文件（默认 index.html）')
